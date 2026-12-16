@@ -454,4 +454,3 @@ Las siguientes decisiones complementan las relaciones del ERD y deben respetarse
 - Conceptos globales: cuando coexisten descuento global y propina porcentual global, el descuento se aplica primero y la propina se calcula sobre el importe neto posterior al descuento.
 - Conflictos de identidad: el anfitrión puede revisarlos incluso en salas bloqueadas o finalizadas. En salas finalizadas, la resolución no puede modificar datos financieros ni snapshots.
 - Seguridad operativa: 5 intentos fallidos de PIN activan bloqueo de 15 minutos; el aviso de purga se envía 7 días antes; las Signed URLs de fotografías caducan a los 15 minutos.
-

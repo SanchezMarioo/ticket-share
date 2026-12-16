@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm lint && pnpm typecheck && pnpm format:check"
+    "check": "pnpm lint && pnpm typecheck && pnpm format:check",
+    "test": "node --no-warnings --import ./tests/register-ts-paths.mjs --test \"features/**/*.test.ts\"",
+    "test:coverage": "node --no-warnings --import ./tests/register-ts-paths.mjs --test --experimental-test-coverage --test-coverage-include=\"features/**/*.ts\" --test-coverage-exclude=\"features/**/*.test.ts\" \"features/**/*.test.ts\""
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
