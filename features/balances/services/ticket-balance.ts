@@ -39,6 +39,12 @@ export function calculateTicketBalance(params: {
 }): TicketBalanceComputation {
   const { ticketInput, roomParticipantsById, ticketManualExpenses, ticketConcepts, policy } =
     params;
+  if (policy.equalDistributionScope !== "all_eligible_active") {
+    throw new FinancialDomainError(
+      "UNSUPPORTED_EQUAL_DISTRIBUTION_SCOPE",
+      `La política confirmada de TicketShare exige equalDistributionScope = 'all_eligible_active' (recibido: '${policy.equalDistributionScope}').`,
+    );
+  }
   const { ticket, eligibleParticipants, products, consumptions } = ticketInput;
 
   const eligibleParticipantIds = new Set<string>();

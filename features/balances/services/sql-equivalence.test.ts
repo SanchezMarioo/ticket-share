@@ -176,6 +176,43 @@ describe("Equivalencia Motor Financiero TypeScript <-> PostgreSQL finalize_room"
     assert.equal(byId.get(P4_ID)?.totalDueCents, 200);
   });
 
+  it("rechaza activar accidentalmente positive_net_consumption_only en calculateRoomBalance", () => {
+    const input: RoomBalanceCalculationInput = {
+      roomId: ROOM_ID,
+      currency: "EUR",
+      participants: [
+        {
+          id: P1_ID,
+          roomId: ROOM_ID,
+          kind: "registered",
+          role: "host",
+          status: "active",
+          displayName: "P1",
+          shortName: "P1",
+          colorToken: "cobalt",
+          userId: "user_1",
+          ticketParticipationScope: "all_existing_and_future",
+          confirmationStatus: "confirmed",
+        },
+      ],
+      tickets: [],
+      manualExpenses: [],
+      additionalConcepts: [],
+      policy: {
+        equalDistributionScope: "positive_net_consumption_only",
+        globalConceptPercentageOrder: "discount_then_tip",
+      },
+    };
+
+    assert.throws(
+      () => calculateRoomBalance(input),
+      (err: unknown) =>
+        err instanceof Error &&
+        "code" in err &&
+        err.code === "UNSUPPORTED_EQUAL_DISTRIBUTION_SCOPE",
+    );
+  });
+
   it("Escenario 2: multi-ticket, sobrantes, frozen, gastos manuales, conceptos por ticket y globales (discount_then_tip)", () => {
     const input: RoomBalanceCalculationInput = {
       roomId: ROOM_ID,

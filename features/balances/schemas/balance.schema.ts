@@ -16,20 +16,23 @@ export const conceptInputModeSchema = z.enum(["fixed_amount", "percentage"]);
 
 export const conceptDistributionMethodSchema = z.enum(["proportional", "equal", "manual"]);
 
-export const equalDistributionScopeSchema = z.enum([
-  "positive_net_consumption_only",
-  "all_eligible_active",
-]);
+export const equalDistributionScopeSchema = z
+  .enum(["all_eligible_active", "positive_net_consumption_only"])
+  .default("all_eligible_active");
 
-export const globalConceptPercentageOrderSchema = z.enum([
-  "discount_then_tip",
-  "independent_items_subtotal",
-]);
+export const globalConceptPercentageOrderSchema = z
+  .enum(["discount_then_tip", "independent_items_subtotal"])
+  .default("discount_then_tip");
 
-export const financialPolicyConfigSchema = z.object({
-  equalDistributionScope: equalDistributionScopeSchema,
-  globalConceptPercentageOrder: globalConceptPercentageOrderSchema,
-});
+export const financialPolicyConfigSchema = z
+  .object({
+    equalDistributionScope: equalDistributionScopeSchema,
+    globalConceptPercentageOrder: globalConceptPercentageOrderSchema,
+  })
+  .default({
+    equalDistributionScope: "all_eligible_active",
+    globalConceptPercentageOrder: "discount_then_tip",
+  });
 
 export const percentageValueSchema = z
   .number()

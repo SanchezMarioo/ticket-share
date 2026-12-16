@@ -29,6 +29,11 @@ export interface FinancialPolicyConfig {
   globalConceptPercentageOrder: GlobalConceptPercentageOrder;
 }
 
+export const DEFAULT_FINANCIAL_POLICY: FinancialPolicyConfig = {
+  equalDistributionScope: "all_eligible_active",
+  globalConceptPercentageOrder: "discount_then_tip",
+};
+
 export interface ManualConceptAllocationInput {
   participantId: string;
   amountCents: Cents;

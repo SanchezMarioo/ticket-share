@@ -283,7 +283,7 @@ function makeComplexRoomInput(): RoomBalanceCalculationInput {
       },
     ],
     policy: {
-      equalDistributionScope: "positive_net_consumption_only",
+      equalDistributionScope: "all_eligible_active",
       globalConceptPercentageOrder: "discount_then_tip",
     },
   };
@@ -463,7 +463,7 @@ describe("Balances por participante, por ticket y global de sala (Grupo 6)", () 
         },
       ],
       policy: {
-        equalDistributionScope: "positive_net_consumption_only",
+        equalDistributionScope: "all_eligible_active",
         globalConceptPercentageOrder: "discount_then_tip",
       },
     });

@@ -44,6 +44,13 @@ export function calculateRoomBalance(
     }
   }
 
+  if (input.policy.equalDistributionScope !== "all_eligible_active") {
+    throw new FinancialDomainError(
+      "UNSUPPORTED_EQUAL_DISTRIBUTION_SCOPE",
+      `La política confirmada de TicketShare exige equalDistributionScope = 'all_eligible_active' (recibido: '${input.policy.equalDistributionScope}').`,
+    );
+  }
+
   const roomParticipantsById = new Map<string, RoomParticipantEntity>();
   const activeRoomParticipantIds: string[] = [];
 
