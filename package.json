@@ -11,10 +11,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm lint && pnpm typecheck && pnpm format:check",
-    "test": "node --no-warnings --import ./tests/register-ts-paths.mjs --test \"features/**/*.test.ts\"",
+    "test": "node --no-warnings --import ./tests/register-ts-paths.mjs --test \"features/**/*.test.ts\" \"lib/**/*.test.ts\"",
     "test:coverage": "node --no-warnings --import ./tests/register-ts-paths.mjs --test --experimental-test-coverage --test-coverage-include=\"features/**/*.ts\" --test-coverage-exclude=\"features/**/*.test.ts\" \"features/**/*.test.ts\""
   },
   "dependencies": {
+    "@clerk/nextjs": "7.15.1",
+    "@supabase/supabase-js": "2.120.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.92.0",

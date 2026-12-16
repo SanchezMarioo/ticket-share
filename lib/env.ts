@@ -28,6 +28,8 @@ export const clientEnvSchema = z.object({
   ),
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: optionalNonEmptyStringSchema,
   NEXT_PUBLIC_SUPABASE_URL: optionalUrlSchema,
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: optionalNonEmptyStringSchema,
+  // Keep the legacy anon key accepted while Supabase projects migrate to publishable keys.
   NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalNonEmptyStringSchema,
 });
 
@@ -37,7 +39,7 @@ export const clientEnvSchema = z.object({
 export const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   CLERK_SECRET_KEY: optionalNonEmptyStringSchema,
-  CLERK_WEBHOOK_SECRET: optionalNonEmptyStringSchema,
+  CLERK_WEBHOOK_SIGNING_SECRET: optionalNonEmptyStringSchema,
   SUPABASE_SERVICE_ROLE_KEY: optionalNonEmptyStringSchema,
   OCR_PROVIDER: optionalNonEmptyStringSchema,
   OCR_API_KEY: optionalNonEmptyStringSchema,
@@ -64,6 +66,7 @@ export function parseClientEnv(
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   },
 ): ClientEnv {
@@ -82,7 +85,7 @@ export function parseServerEnv(source: NodeJS.ProcessEnv = process.env): ServerE
   const parsed = serverEnvSchema.safeParse({
     NODE_ENV: source.NODE_ENV,
     CLERK_SECRET_KEY: source.CLERK_SECRET_KEY,
-    CLERK_WEBHOOK_SECRET: source.CLERK_WEBHOOK_SECRET,
+    CLERK_WEBHOOK_SIGNING_SECRET: source.CLERK_WEBHOOK_SIGNING_SECRET,
     SUPABASE_SERVICE_ROLE_KEY: source.SUPABASE_SERVICE_ROLE_KEY,
     OCR_PROVIDER: source.OCR_PROVIDER,
     OCR_API_KEY: source.OCR_API_KEY,

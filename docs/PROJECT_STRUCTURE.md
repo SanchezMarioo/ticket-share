@@ -21,9 +21,9 @@ ticket-share/
 ├── features/                 # Módulos funcionales de dominio (vacío hasta Fase 2+)
 ├── hooks/                    # Hooks reutilizables de React (client-side, futuro)
 ├── lib/                      # Utilidades transversales y configuración base
-│   ├── auth/                 # Guards y helpers de Clerk (futuro)
+│   ├── auth/                 # Helpers de Clerk y sesión verificada
 │   ├── constants/            # Constantes globales (futuro)
-│   ├── supabase/             # Clientes server/client/storage/realtime (futuro)
+│   ├── supabase/             # Clientes Supabase server/browser con token Clerk
 │   ├── env.ts                # Validación estricta de variables de entorno con Zod
 │   └── utils.ts              # Helper `cn()` para Tailwind y shadcn/ui
 ├── public/                   # Recursos estáticos públicos
