@@ -163,10 +163,11 @@ DECLARE
   v_active_host_count INTEGER;
   v_matching_host_count INTEGER;
 BEGIN
-  v_room_id := CASE
-    WHEN TG_TABLE_NAME = 'rooms' THEN COALESCE(NEW.id, OLD.id)
-    ELSE COALESCE(NEW.room_id, OLD.room_id)
-  END;
+  IF TG_TABLE_NAME = 'rooms' THEN
+    v_room_id := COALESCE(NEW.id, OLD.id);
+  ELSE
+    v_room_id := COALESCE(NEW.room_id, OLD.room_id);
+  END IF;
 
   SELECT r.host_user_id
     INTO v_host_user_id
@@ -227,10 +228,11 @@ DECLARE
   v_expected_cents BIGINT;
   v_allocated_cents BIGINT;
 BEGIN
-  v_expense_id := CASE
-    WHEN TG_TABLE_NAME = 'manual_expenses' THEN COALESCE(NEW.id, OLD.id)
-    ELSE COALESCE(NEW.manual_expense_id, OLD.manual_expense_id)
-  END;
+  IF TG_TABLE_NAME = 'manual_expenses' THEN
+    v_expense_id := COALESCE(NEW.id, OLD.id);
+  ELSE
+    v_expense_id := COALESCE(NEW.manual_expense_id, OLD.manual_expense_id);
+  END IF;
 
   SELECT me.amount_cents
     INTO v_expected_cents
@@ -280,10 +282,11 @@ DECLARE
   v_expected_cents BIGINT;
   v_allocated_cents BIGINT;
 BEGIN
-  v_concept_id := CASE
-    WHEN TG_TABLE_NAME = 'additional_concepts' THEN COALESCE(NEW.id, OLD.id)
-    ELSE COALESCE(NEW.additional_concept_id, OLD.additional_concept_id)
-  END;
+  IF TG_TABLE_NAME = 'additional_concepts' THEN
+    v_concept_id := COALESCE(NEW.id, OLD.id);
+  ELSE
+    v_concept_id := COALESCE(NEW.additional_concept_id, OLD.additional_concept_id);
+  END IF;
 
   SELECT ac.distribution_method, ac.amount_cents
     INTO v_method, v_expected_cents

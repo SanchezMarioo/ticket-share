@@ -1709,3 +1709,185 @@ GRANT EXECUTE ON FUNCTION public.unlock_room(UUID, public.room_status) TO authen
 
 REVOKE ALL ON FUNCTION public.finalize_room(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.finalize_room(UUID) TO authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 11. PIN-Rate-Limit-Safe Join Wrapper (Commits failed_pin_attempts cleanly)
+-- ----------------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.attempt_join_room(
+  p_room_id UUID,
+  p_pin_secret TEXT DEFAULT NULL,
+  p_invitation_token TEXT DEFAULT NULL,
+  p_ticket_scope public.ticket_participation_scope DEFAULT 'all_existing_and_future'
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_user_id UUID;
+  v_guest_id UUID;
+  v_room RECORD;
+  v_secret RECORD;
+  v_invitation RECORD;
+  v_existing_rp RECORD;
+  v_participant_id UUID;
+  v_display_name TEXT;
+  v_short_name TEXT;
+  v_color public.participant_color_token;
+  v_avatar_url TEXT;
+  v_token_hash TEXT;
+  v_now TIMESTAMPTZ := pg_catalog.now();
+  v_next_attempts INTEGER;
+  v_locked_until TIMESTAMPTZ;
+BEGIN
+  v_user_id := private.current_app_user_id();
+  IF v_user_id IS NULL THEN
+    v_guest_id := private.current_guest_identity_id();
+  END IF;
+
+  IF v_user_id IS NULL AND v_guest_id IS NULL THEN
+    RAISE EXCEPTION 'Authentication required to join a room'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  SELECT r.* INTO v_room FROM public.rooms r WHERE r.id = p_room_id FOR SHARE;
+  IF v_room.id IS NULL THEN
+    RAISE EXCEPTION 'Room not found' USING ERRCODE = 'no_data_found';
+  END IF;
+
+  IF v_room.status IN ('bloqueada', 'finalizada') THEN
+    RAISE EXCEPTION 'Cannot join an immutable room in status %', v_room.status
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF v_guest_id IS NOT NULL AND v_room.registration_requirement = 'obligatorio' THEN
+    RAISE EXCEPTION 'This room requires a registered account'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  IF v_user_id IS NOT NULL THEN
+    SELECT * INTO v_existing_rp FROM public.room_participants rp WHERE rp.room_id = p_room_id AND rp.user_id = v_user_id;
+  ELSE
+    SELECT * INTO v_existing_rp FROM public.room_participants rp WHERE rp.room_id = p_room_id AND rp.guest_identity_id = v_guest_id;
+  END IF;
+
+  IF v_existing_rp.id IS NOT NULL THEN
+    IF v_existing_rp.status = 'active' THEN
+      RETURN jsonb_build_object('ok', true, 'participant_id', v_existing_rp.id);
+    ELSIF v_existing_rp.status = 'removed' THEN
+      RAISE EXCEPTION 'Participant was removed from this room' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+  END IF;
+
+  IF v_room.access_mode = 'por_codigo' THEN
+    SELECT * INTO v_secret FROM public.room_access_secrets ras WHERE ras.room_id = p_room_id FOR UPDATE;
+    IF v_secret.room_id IS NULL THEN
+      RAISE EXCEPTION 'Room PIN configuration missing';
+    END IF;
+
+    IF v_secret.pin_locked_until IS NOT NULL AND v_secret.pin_locked_until > v_now THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'pin_locked', 'locked_until', v_secret.pin_locked_until);
+    END IF;
+
+    IF v_secret.pin_locked_until IS NOT NULL AND v_secret.pin_locked_until <= v_now THEN
+      UPDATE public.room_access_secrets SET failed_pin_attempts = 0, pin_locked_until = NULL WHERE room_id = p_room_id;
+      v_secret.failed_pin_attempts := 0;
+    END IF;
+
+    IF p_pin_secret IS NULL OR extensions.crypt(p_pin_secret, v_secret.pin_hash) <> v_secret.pin_hash THEN
+      v_next_attempts := v_secret.failed_pin_attempts + 1;
+      v_locked_until := CASE WHEN v_next_attempts >= 5 THEN v_now + interval '15 minutes' ELSE NULL END;
+
+      UPDATE public.room_access_secrets
+         SET failed_pin_attempts = v_next_attempts,
+             pin_locked_until = v_locked_until
+       WHERE room_id = p_room_id;
+
+      RETURN jsonb_build_object(
+        'ok', false,
+        'error', CASE WHEN v_locked_until IS NOT NULL THEN 'pin_locked' ELSE 'invalid_pin' END,
+        'failed_attempts', v_next_attempts,
+        'locked_until', v_locked_until
+      );
+    END IF;
+
+    UPDATE public.room_access_secrets SET failed_pin_attempts = 0, pin_locked_until = NULL WHERE room_id = p_room_id;
+  ELSIF v_room.access_mode = 'solo_invitacion' THEN
+    IF p_invitation_token IS NULL OR trim(p_invitation_token) = '' THEN
+      RAISE EXCEPTION 'Invitation token is required' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    v_token_hash := encode(extensions.digest(p_invitation_token, 'sha256'), 'hex');
+    SELECT * INTO v_invitation
+      FROM public.room_invitations ri
+     WHERE ri.room_id = p_room_id
+       AND ri.token_hash = v_token_hash
+       AND ri.revoked_at IS NULL
+       AND (ri.expires_at IS NULL OR ri.expires_at > v_now)
+       AND (ri.max_uses IS NULL OR ri.uses_count < ri.max_uses)
+       FOR UPDATE;
+    IF v_invitation.id IS NULL THEN
+      RAISE EXCEPTION 'Invalid or expired invitation token' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    UPDATE public.room_invitations SET uses_count = uses_count + 1 WHERE id = v_invitation.id;
+  END IF;
+
+  IF v_user_id IS NOT NULL THEN
+    SELECT u.display_name, u.short_name, u.default_color, u.avatar_url
+      INTO v_display_name, v_short_name, v_color, v_avatar_url
+      FROM public.users u WHERE u.id = v_user_id;
+  ELSE
+    SELECT gi.display_name, gi.short_name, gi.avatar_color, NULL
+      INTO v_display_name, v_short_name, v_color, v_avatar_url
+      FROM public.guest_identities gi WHERE gi.id = v_guest_id;
+  END IF;
+
+  IF v_existing_rp.id IS NOT NULL THEN
+    UPDATE public.room_participants
+       SET status = 'active', left_at = NULL, left_handling_strategy = NULL,
+           ticket_participation_scope = p_ticket_scope, ticket_scope_effective_from = v_now
+     WHERE id = v_existing_rp.id
+     RETURNING id INTO v_participant_id;
+  ELSE
+    INSERT INTO public.room_participants (
+      room_id, participant_kind, user_id, guest_identity_id, role, status,
+      display_name, short_name, color_token, avatar_url, ticket_participation_scope, ticket_scope_effective_from
+    )
+    VALUES (
+      p_room_id,
+      CASE WHEN v_user_id IS NOT NULL THEN 'registered'::public.participant_kind ELSE 'guest'::public.participant_kind END,
+      v_user_id, v_guest_id, 'participant', 'active',
+      v_display_name, v_short_name, v_color, v_avatar_url, p_ticket_scope, v_now
+    )
+    RETURNING id INTO v_participant_id;
+
+    IF v_user_id IS NOT NULL THEN
+      INSERT INTO public.user_statistics (user_id, rooms_participated_count)
+      VALUES (v_user_id, 1)
+      ON CONFLICT (user_id) DO UPDATE
+        SET rooms_participated_count = public.user_statistics.rooms_participated_count + 1;
+    END IF;
+  END IF;
+
+  IF p_ticket_scope = 'all_existing_and_future' THEN
+    INSERT INTO public.ticket_participants (room_id, ticket_id, participant_id, is_eligible, inclusion_reason)
+    SELECT p_room_id, t.id, v_participant_id, true, 'initial_scope'
+      FROM public.tickets t WHERE t.room_id = p_room_id
+    ON CONFLICT (ticket_id, participant_id) DO UPDATE SET is_eligible = true;
+  END IF;
+
+  INSERT INTO public.room_events (room_id, actor_participant_id, actor_type, event_type, entity_type, entity_id, payload)
+  VALUES (
+    p_room_id, v_participant_id,
+    CASE WHEN v_user_id IS NOT NULL THEN 'user' ELSE 'guest' END,
+    'participant_joined', 'room_participant', v_participant_id,
+    jsonb_build_object('scope', p_ticket_scope)
+  );
+
+  RETURN jsonb_build_object('ok', true, 'participant_id', v_participant_id);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.attempt_join_room(UUID, TEXT, TEXT, public.ticket_participation_scope) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.attempt_join_room(UUID, TEXT, TEXT, public.ticket_participation_scope) TO authenticated;

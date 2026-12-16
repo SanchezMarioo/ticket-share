@@ -3,6 +3,16 @@
 -- Reference: docs/DATABASE_DESIGN_TICKETSHARE_CLOSED_DECISIONS.md (Section 5.2)
 -- ============================================================================
 
+-- Grant USAGE on private schema and EXECUTE on RLS helpers only (PostgREST does not expose `private`)
+GRANT USAGE ON SCHEMA private TO authenticated;
+GRANT EXECUTE ON FUNCTION private.current_app_user_id() TO authenticated;
+GRANT EXECUTE ON FUNCTION private.current_guest_identity_id() TO authenticated;
+GRANT EXECUTE ON FUNCTION private.current_participant_id(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION private.is_room_member(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION private.is_room_host(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION private.is_room_mutable(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION private.is_ticket_eligible(UUID) TO authenticated;
+
 -- ----------------------------------------------------------------------------
 -- 1. Enable RLS on all 26 Public Tables
 -- ----------------------------------------------------------------------------
