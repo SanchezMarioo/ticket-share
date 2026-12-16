@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TicketShare
 
-## Getting Started
+Aplicación web responsive para repartir gastos entre varias personas según los productos y cantidades consumidas en cada ticket.
 
-First, run the development server:
+> **Estado actual:** Fase 1 (Preparación y Arquitectura). La estructura base, las convenciones, la validación de entorno y la documentación técnica están listas; las funcionalidades de negocio se implementarán en fases posteriores.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Stack tecnológico
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Capa                              | Tecnología                                    | Versión base     |
+| --------------------------------- | --------------------------------------------- | ---------------- |
+| Framework                         | Next.js (App Router, Turbopack)               | `16.5.2`         |
+| UI Runtime                        | React / React DOM                             | `19.3.1`         |
+| Lenguaje                          | TypeScript (modo estricto)                    | `^5`             |
+| Estilos y componentes             | Tailwind CSS + shadcn/ui (`components.json`)  | `4.3.3`          |
+| Validación                        | Zod                                           | `4.6.7`          |
+| Base de datos, Storage y Realtime | Supabase _(integración en fases posteriores)_ | —                |
+| Autenticación                     | Clerk _(integración en fases posteriores)_    | —                |
+| Calidad y formato                 | ESLint + Prettier                             | `^10` / `3.10.3` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## Requisitos previos
 
-To learn more about Next.js, take a look at the following resources:
+- **Node.js:** `20.9+` (probado con `v24.21.0`).
+- **Gestor de paquetes:** `pnpm` (`v12.4.1` o compatible). El proyecto está estandarizado sobre `pnpm`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Instalación y puesta en marcha
 
-## Deploy on Vercel
+1. Instalar dependencias:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   ```bash
+   pnpm install
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+2. Crear el archivo local de variables de entorno a partir de la plantilla:
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+   En esta fase no es necesario rellenar claves reales de Clerk, Supabase ni OCR/IA para compilar o ejecutar el esqueleto inicial.
+
+3. Iniciar el servidor de desarrollo:
+
+   ```bash
+   pnpm dev
+   ```
+
+4. Abrir [http://localhost:3000](http://localhost:3000) en el navegador.
+
+---
+
+## Scripts disponibles
+
+| Comando             | Descripción                                                             |
+| ------------------- | ----------------------------------------------------------------------- |
+| `pnpm dev`          | Inicia el servidor de desarrollo de Next.js con Turbopack.              |
+| `pnpm build`        | Genera la compilación de producción y ejecuta la verificación de tipos. |
+| `pnpm start`        | Inicia la aplicación compilada en modo producción.                      |
+| `pnpm lint`         | Ejecuta ESLint sobre todo el repositorio.                               |
+| `pnpm typecheck`    | Ejecuta `tsc --noEmit` en modo estricto.                                |
+| `pnpm format`       | Formatea el código con Prettier.                                        |
+| `pnpm format:check` | Comprueba que el código cumple el formato de Prettier.                  |
+| `pnpm check`        | Ejecuta en secuencia `lint`, `typecheck` y `format:check`.              |
+
+---
+
+## Documentación del proyecto
+
+- [Arquitectura general](docs/ARCHITECTURE.md)
+- [Estructura de carpetas](docs/PROJECT_STRUCTURE.md)
+- [Reglas y convenciones de desarrollo](docs/DEVELOPMENT_RULES.md)
+- [Hoja de ruta (Roadmap)](docs/ROADMAP.md)
+- [Instrucciones permanentes para agentes de IA](AGENTS.md)
