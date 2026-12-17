@@ -25,6 +25,7 @@ ticket-share/
 │   ├── constants/            # Constantes globales (futuro)
 │   ├── supabase/             # Clientes Supabase server/browser con token Clerk
 │   ├── env.ts                # Validación estricta de variables de entorno con Zod
+│   ├── formatters.ts         # Formateo puro de divisas, cantidades y fechas relativas
 │   └── utils.ts              # Helper `cn()` para Tailwind y shadcn/ui
 ├── public/                   # Recursos estáticos públicos
 ├── server/                   # Orquestación o helpers exclusivos de servidor (futuro)
@@ -60,7 +61,7 @@ Cuando se implementen las funcionalidades de negocio en fases posteriores, `feat
 ```text
 features/
 ├── ai/                       # Flujos asistidos por IA sobre tickets/productos
-├── balances/                 # Cálculo de saldos, deudas y liquidaciones
+├── balances/                 # Cálculo de reparto, conceptos adicionales (descuentos, IVA, propinas, extras) y preparación del cierre de sala
 ├── consumptions/             # Asignación de productos y cantidades por participante
 ├── dashboard/                # Resumen de actividad y acceso rápido a salas
 ├── notifications/            # Notificaciones de sala, cambios y actividad
@@ -91,19 +92,33 @@ features/<nombre>/
 
 ```text
 services/
-├── ai/                       # Cliente/adaptador de DeepSeek detrás de interfaz común
-├── ocr/                      # Proveedor de OCR desacoplado detrás de interfaz común
+├── ai/                       # Cliente/adaptador de DeepSeek Flash (`deepseek-ticket-parser.ts`) para estructurar texto OCR
+├── ocr/                      # Cliente nativo de DeepSeek OCR (`deepseek-ocr-provider.ts`, `POST /v1/tools/ocr`)
 └── storage/                  # Adaptadores auxiliares de almacenamiento (si aplica)
 ```
 
-### Rutas en `app/` (orientativo para fases futuras)
+### Rutas actuales y planificadas en `app/`
 
 ```text
 app/
-├── (auth)/                   # Rutas públicas de autenticación (sign-in, sign-up)
-├── (dashboard)/              # Rutas protegidas (dashboard, rooms, profile, etc.)
-├── api/                      # Route Handlers (webhooks Clerk, endpoints específicos)
+├── (auth)/                   # Flujos propios de autenticación Clerk (sign-in, sign-up, forgot-password, verify-email)
+├── sso-callback/             # Retorno intermedio OAuth (Google / Apple) con sincronización JIT
+├── rooms/
+│   └── join/                 # Entrada pública a salas (/rooms/join?code=... o ?token=...) previa a exigir login
+├── (workspace)/              # Rutas privadas protegidas por proxy.ts (Clerk o ts_guest_session en /rooms/[roomId] y /rooms/[roomId]/balance)
+│   ├── dashboard/            # Dashboard real conectado a Supabase (SSR con Suspense + recarga API)
+│   └── rooms/                # Rutas reales de salas (new, [roomId], [roomId]/balance con balances provisionales, confirmaciones y snapshots definitivos)
+├── api/
+│   ├── auth/sync/            # Endpoint POST protegido para sincronización JIT Clerk -> public.users y conversión de invitado
+│   ├── dashboard/            # Endpoint GET autenticado para resumen y salas reales del usuario
+│   ├── profile/              # Endpoint GET autenticado para perfil, preferencias y estadísticas
+│   ├── rooms/[roomId]/tickets/[ticketId]/photo/ # Subida binaria autenticada de fotos/PDFs a bucket privado ticket-photos
+│   └── webhooks/clerk/       # Route Handler Svix público para webhooks Clerk
 ├── globals.css
 ├── layout.tsx
-└── page.tsx
+└── page.tsx                  # Landing editorial estática sin dependencias de workspace simulado
 ```
+
+### Utilidades de seguridad (`lib/security/`)
+
+- `lib/security/turnstile.ts`: verificación servidor-a-servidor de tokens Cloudflare Turnstile antes de emitir identidades o sesiones de invitado.

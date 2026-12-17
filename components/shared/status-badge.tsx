@@ -1,7 +1,7 @@
 import { AlertTriangle, CheckCircle2, CircleDot, Clock3, Info, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { formatQuantity } from "@/features/rooms/services/room-preview";
-import type { RoomStatus } from "@/features/rooms/types/demo-room";
+import { formatQuantity } from "@/lib/formatters";
+import type { RoomStatus } from "@/features/rooms/types/room-domain";
 import { cn } from "@/lib/utils";
 
 export type SemanticTone = "success" | "warning" | "error" | "info" | "neutral";
@@ -57,9 +57,10 @@ export function StatusBadge({
 }
 
 const ROOM_STATUS_CONFIG: Record<RoomStatus, { label: string; tone: SemanticTone }> = {
-  en_curso: { label: "En curso", tone: "info" },
+  abierta: { label: "Abierta", tone: "info" },
   pendiente_revision: { label: "Pendiente", tone: "warning" },
-  completada: { label: "Completada", tone: "success" },
+  bloqueada: { label: "Bloqueada", tone: "neutral" },
+  finalizada: { label: "Finalizada", tone: "success" },
 };
 
 export function RoomStatusBadge({ status, className }: { status: RoomStatus; className?: string }) {

@@ -72,11 +72,11 @@ export function evaluateHostTransfer(params: {
     };
   }
 
-  if (roomStatus === "bloqueada" || roomStatus === "finalizada") {
+  if (roomStatus === "finalizada") {
     return {
       allowed: false,
       financialMutationAllowed: false,
-      reason: "No se puede transferir el rol de anfitrión en una sala bloqueada o finalizada.",
+      reason: "No se puede transferir el rol de anfitrión en una sala finalizada.",
     };
   }
 

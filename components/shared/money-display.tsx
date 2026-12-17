@@ -1,8 +1,9 @@
-import { formatCents } from "@/features/rooms/services/room-preview";
+import { formatCents } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 interface MoneyDisplayProps {
   cents: number;
+  currency?: string;
   signed?: boolean;
   tone?: "default" | "muted" | "primary" | "ink" | "success" | "warning" | "destructive";
   mono?: boolean;
@@ -21,12 +22,13 @@ const TONE_CLASSES: Record<NonNullable<MoneyDisplayProps["tone"]>, string> = {
 
 export function MoneyDisplay({
   cents,
+  currency = "EUR",
   signed = false,
   tone = "default",
   mono = true,
   className,
 }: MoneyDisplayProps) {
-  const absFormatted = formatCents(Math.abs(cents));
+  const absFormatted = formatCents(Math.abs(cents), currency);
   const prefix = signed ? (cents > 0 ? "+" : cents < 0 ? "-" : "") : cents < 0 ? "-" : "";
 
   return (

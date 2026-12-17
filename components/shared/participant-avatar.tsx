@@ -1,12 +1,21 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { DemoParticipant, ParticipantColor } from "@/features/rooms/types/demo-room";
+import type { ParticipantColorToken } from "@/features/profile/schemas/profile.schema";
 import { cn } from "@/lib/utils";
 
-const PARTICIPANT_FILL_CLASS: Record<ParticipantColor, string> = {
+export interface ParticipantAvatarPerson {
+  id?: string;
+  name: string;
+  initials: string;
+  color: ParticipantColorToken;
+  isFinished?: boolean;
+  avatarUrl?: string | null;
+}
+
+const PARTICIPANT_FILL_CLASS: Record<ParticipantColorToken, string> = {
   teal: "bg-[var(--participant-teal)] text-white",
   cobalt: "bg-[var(--participant-cobalt)] text-white",
   ochre: "bg-[var(--participant-ochre)] text-white",
@@ -17,7 +26,7 @@ const PARTICIPANT_FILL_CLASS: Record<ParticipantColor, string> = {
   indigo: "bg-[var(--participant-indigo)] text-white",
 };
 
-export const PARTICIPANT_SOFT_BADGE_CLASS: Record<ParticipantColor, string> = {
+export const PARTICIPANT_SOFT_BADGE_CLASS: Record<ParticipantColorToken, string> = {
   teal: "bg-[var(--participant-teal-soft)] text-[var(--participant-teal)] border-[var(--participant-teal)]/25",
   cobalt:
     "bg-[var(--participant-cobalt-soft)] text-[var(--participant-cobalt)] border-[var(--participant-cobalt)]/25",
@@ -33,7 +42,7 @@ export const PARTICIPANT_SOFT_BADGE_CLASS: Record<ParticipantColor, string> = {
 };
 
 interface ParticipantAvatarProps {
-  participant: Pick<DemoParticipant, "name" | "initials" | "color" | "isFinished">;
+  participant: ParticipantAvatarPerson;
   size?: "sm" | "default" | "lg";
   showFinishedBadge?: boolean;
   selected?: boolean;
@@ -56,6 +65,13 @@ export function ParticipantAvatar({
           selected && "ring-primary ring-offset-background ring-2 ring-offset-2",
         )}
       >
+        {participant.avatarUrl && (
+          <AvatarImage
+            src={participant.avatarUrl}
+            alt={participant.name}
+            className="object-cover"
+          />
+        )}
         <AvatarFallback
           className={cn("font-semibold tracking-tight", PARTICIPANT_FILL_CLASS[participant.color])}
         >
@@ -81,7 +97,7 @@ export function ParticipantAvatar({
 }
 
 interface ParticipantAvatarGroupProps {
-  participants: DemoParticipant[];
+  participants: ParticipantAvatarPerson[];
   maxVisible?: number;
   showFinished?: boolean;
   size?: "sm" | "default";
@@ -98,8 +114,8 @@ export function ParticipantAvatarGroup({
 
   return (
     <div className={cn("flex items-center", size === "sm" ? "-space-x-1.5" : "-space-x-2")}>
-      {visible.map((participant) => (
-        <Tooltip key={participant.id}>
+      {visible.map((participant, index) => (
+        <Tooltip key={participant.id ?? `${participant.name}-${index}`}>
           <TooltipTrigger asChild>
             <span className="ring-card inline-flex rounded-full ring-2">
               <ParticipantAvatar
@@ -112,7 +128,7 @@ export function ParticipantAvatarGroup({
           <TooltipContent>
             <span>
               {participant.name}
-              {showFinished && (participant.isFinished ? " · Ha terminado" : " · Marcando")}
+              {showFinished && (participant.isFinished ? " · Confirmado" : " · Pendiente")}
             </span>
           </TooltipContent>
         </Tooltip>

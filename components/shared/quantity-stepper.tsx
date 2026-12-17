@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatQuantity } from "@/features/rooms/services/room-preview";
+import { formatQuantity } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 interface QuantityStepperProps {

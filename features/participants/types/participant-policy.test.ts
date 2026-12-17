@@ -79,6 +79,16 @@ describe("Políticas configurables de participantes y estado de sala", () => {
         targetParticipant: registeredTarget,
         policy: { mode: "registered_active_only" },
       }).allowed,
+      true,
+    );
+
+    assert.equal(
+      evaluateHostTransfer({
+        roomStatus: "finalizada",
+        currentHost: host,
+        targetParticipant: registeredTarget,
+        policy: { mode: "registered_active_only" },
+      }).allowed,
       false,
     );
 

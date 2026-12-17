@@ -12,23 +12,16 @@ import {
 } from "@/components/brand/ticket-motifs";
 import { JoinRoomDialog } from "@/components/shared/join-room-dialog";
 import { Logo } from "@/components/shared/logo";
-import { ParticipantAvatar } from "@/components/shared/participant-avatar";
 import { PendingUnitsBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { MOCK_ROOMS } from "@/features/rooms/fixtures/mock-rooms";
-import {
-  computeRoomBalancePreview,
-  formatCents,
-  formatQuantity,
-  summarizeProductAllocation,
-} from "@/features/rooms/services/room-preview";
-import { cn } from "@/lib/utils";
+import { LandingAuthNav } from "@/features/auth/components/landing-auth-nav";
+import { formatCents, formatQuantity } from "@/lib/formatters";
 
 const EDITORIAL_PROCESS = [
   {
     number: "01",
     title: "Abre la sala y reúne los tickets",
-    body: "Crea una mesa compartida en segundos. Puedes juntar la cena, las copas y el taxi de vuelta bajo un único código compartible.",
+    body: "Crea una mesa compartida en segundos. Puedes juntar la cena, el postre y el transporte de vuelta bajo un único localizador.",
   },
   {
     number: "02",
@@ -42,27 +35,43 @@ const EDITORIAL_PROCESS = [
   },
 ];
 
+const STATIC_TICKET_LINES = [
+  {
+    id: "line-1",
+    name: "Pizza Quattro Formaggi",
+    quantity: 2,
+    totalCents: 3160,
+    pendingUnits: 0,
+    detail: "Repartida por raciones (1× y 0,5× al centro)",
+  },
+  {
+    id: "line-2",
+    name: "Tagliatelle Carbonara Tartufata",
+    quantity: 1,
+    totalCents: 1690,
+    pendingUnits: 0,
+    detail: "Consumo individual asignado",
+  },
+  {
+    id: "line-3",
+    name: "Cerveza Artesana 33cl",
+    quantity: 4,
+    totalCents: 1520,
+    pendingUnits: 1,
+    detail: "3 unidades asignadas · 1 unidad sin marcar",
+  },
+  {
+    id: "line-4",
+    name: "Tiramisú para compartir",
+    quantity: 1,
+    totalCents: 840,
+    pendingUnits: 0,
+    detail: "Sobrante o ración al centro repartida",
+  },
+];
+
 export function LandingView() {
   const [joinOpen, setJoinOpen] = useState(false);
-
-  const previewRoom = MOCK_ROOMS[0];
-  const previewTicket = previewRoom?.tickets[0];
-  const previewProducts = previewTicket?.products.slice(0, 5) ?? [];
-  const previewParticipants = previewRoom?.participants.slice(0, 4) ?? [];
-  const previewBalance = previewRoom ? computeRoomBalancePreview(previewRoom) : null;
-
-  const [selectedParticipantId, setSelectedParticipantId] = useState<string>(
-    previewParticipants[0]?.id ?? "part-mario",
-  );
-
-  const selectedParticipant =
-    previewParticipants.find((p) => p.id === selectedParticipantId) ?? previewParticipants[0];
-  const selectedBalanceEntry = previewBalance?.participants.find(
-    (item) => item.participant.id === selectedParticipant?.id,
-  );
-  const selectedTicketShare = selectedBalanceEntry?.ticketBreakdown.find(
-    (tb) => tb.ticketId === previewTicket?.id,
-  );
 
   return (
     <div className="bg-background min-h-screen">
@@ -94,12 +103,7 @@ export function LandingView() {
               <KeyRound className="size-3.5" aria-hidden="true" />
               <span>Unirse</span>
             </Button>
-            <Button asChild variant="outline" size="sm" className="bg-card">
-              <Link href="/dashboard">Dashboard</Link>
-            </Button>
-            <Button asChild size="sm" className="hidden sm:inline-flex">
-              <Link href="/rooms/new">Crear sala</Link>
-            </Button>
+            <LandingAuthNav />
           </div>
         </div>
       </header>
@@ -175,130 +179,81 @@ export function LandingView() {
               </div>
             </div>
 
-            {/* Interactive Live Comanda Ticket */}
+            {/* Static Illustrative Comanda Ticket */}
             <div className="lg:col-span-5">
               <TicketShell perforatedBottom contentClassName="p-4 sm:p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="font-mono text-[11px] font-semibold tracking-wider uppercase">
-                      Comanda en vivo · {previewRoom?.code}
+                      Comanda ilustrativa · Mesa compartida
                     </p>
                     <h2 className="font-display text-foreground mt-0.5 text-lg font-bold">
-                      {previewTicket?.merchant}
+                      Cena de grupo · Ejemplo visual
                     </h2>
                     <p className="text-muted-foreground font-mono text-[11px]">
-                      {previewTicket?.dateLabel} · Mesa 04
+                      Ticket principal · Reparto por unidades
                     </p>
                   </div>
-                  <ComandaStamp label="DEMO INTERACTIVA" tone="ink" tilted />
-                </div>
-
-                {/* Clickable comensales */}
-                <div className="mt-4 space-y-1.5">
-                  <p className="text-muted-foreground font-mono text-[10px] font-semibold tracking-wider uppercase">
-                    Pulsa un comensal para ver su consumo en el ticket:
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {previewParticipants.map((participant) => {
-                      const active = selectedParticipant?.id === participant.id;
-                      return (
-                        <button
-                          key={participant.id}
-                          type="button"
-                          onClick={() => setSelectedParticipantId(participant.id)}
-                          className={cn(
-                            "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                            active
-                              ? "border-ink bg-ink text-ink-foreground"
-                              : "border-border bg-background hover:bg-secondary text-foreground",
-                          )}
-                        >
-                          <ParticipantAvatar participant={participant} size="sm" />
-                          <span>{participant.shortName.split(" ")[0]}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <ComandaStamp label="Ejemplo visual" tone="ink" tilted />
                 </div>
 
                 <TicketDivider />
 
-                {/* Receipt lines highlighting selected person's items */}
+                {/* Static Receipt lines */}
                 <div className="space-y-2.5">
-                  {previewProducts.map((product) => {
-                    const summary = summarizeProductAllocation(product);
-                    const personQty = selectedParticipant
-                      ? (product.consumptions[selectedParticipant.id] ?? 0)
-                      : 0;
-
-                    return (
-                      <div
-                        key={product.id}
-                        className={cn(
-                          "rounded-lg px-2 py-1.5 transition-colors",
-                          personQty > 0 ? "bg-primary-subtle/75" : "opacity-80",
-                        )}
-                      >
-                        <ThermalLeader
-                          label={
-                            <span className="inline-flex items-center gap-1.5">
-                              <span className="font-mono text-[11px] font-semibold">
-                                {formatQuantity(product.quantity)}×
-                              </span>
-                              <span className="max-w-[11rem] truncate sm:max-w-[14rem]">
-                                {product.name}
-                              </span>
+                  {STATIC_TICKET_LINES.map((line) => (
+                    <div
+                      key={line.id}
+                      className="border-border/60 bg-background/60 rounded-lg border px-2.5 py-2"
+                    >
+                      <ThermalLeader
+                        label={
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="font-mono text-[11px] font-semibold">
+                              {formatQuantity(line.quantity)}×
                             </span>
-                          }
-                          value={formatCents(summary.lineTotalCents)}
-                        />
-                        <div className="mt-1 flex items-center justify-between gap-2">
-                          <span className="text-muted-foreground font-mono text-[11px]">
-                            {personQty > 0 ? (
-                              <strong className="text-primary font-semibold">
-                                {selectedParticipant?.shortName.split(" ")[0]}: ×
-                                {formatQuantity(personQty)} (
-                                {formatCents(Math.round(personQty * product.unitPriceCents))})
-                              </strong>
-                            ) : (
-                              "Sin consumo propio en esta línea"
-                            )}
+                            <span className="max-w-[11rem] truncate sm:max-w-[14rem]">
+                              {line.name}
+                            </span>
                           </span>
-                          <PendingUnitsBadge
-                            pendingUnits={summary.pendingUnits}
-                            excessUnits={summary.excessUnits}
-                          />
-                        </div>
+                        }
+                        value={formatCents(line.totalCents)}
+                      />
+                      <div className="mt-1 flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground font-mono text-[11px]">
+                          {line.detail}
+                        </span>
+                        <PendingUnitsBadge pendingUnits={line.pendingUnits} />
                       </div>
-                    );
-                  })}
+                    </div>
+                  ))}
                 </div>
 
                 <TicketDivider />
 
-                {/* Bottom live stub total */}
+                {/* Bottom static stub summary */}
                 <div className="space-y-2">
                   <ThermalLeader
-                    label={`Parte de ${selectedParticipant?.shortName.split(" ")[0] ?? "Mario"} en este ticket`}
-                    value={formatCents(selectedTicketShare?.totalCents ?? 0)}
-                    sublabel="Incluye su proporción de servicio, cupón y propina"
+                    label="Subtotal productos del ticket"
+                    value={formatCents(7210)}
+                    sublabel="Los sobrantes se reparten automáticamente al cerrar"
                     highlight
                   />
 
                   <div className="flex items-center justify-between gap-2 pt-2">
                     <Link
-                      href="/rooms/cena-viernes"
+                      href="/dashboard"
                       className="text-primary hover:text-primary-hover inline-flex items-center gap-1 text-xs font-semibold transition-colors"
                     >
-                      <span>Editar esta sala completa</span>
+                      <span>Abrir tu dashboard</span>
                       <ArrowRight className="size-3.5" aria-hidden="true" />
                     </Link>
-                    <Link
-                      href="/rooms/cena-viernes/balance"
+                    <a
+                      href="#transparencia"
                       className="text-ink hover:text-primary font-mono text-xs font-semibold underline underline-offset-4 transition-colors"
                     >
-                      Ver balance
-                    </Link>
+                      Ver desglose
+                    </a>
                   </div>
                 </div>
               </TicketShell>
@@ -306,7 +261,7 @@ export function LandingView() {
           </div>
         </section>
 
-        {/* Section 2: Deep Ink Editorial Spread — No white cookie-cutter boxes */}
+        {/* Section 2: Deep Ink Editorial Spread */}
         <section
           id="como-funciona"
           className="bg-ink text-ink-foreground scroll-mt-16 py-14 sm:py-16"
@@ -359,15 +314,15 @@ export function LandingView() {
               </h2>
               <p className="text-muted-foreground text-sm leading-relaxed sm:text-base">
                 Cuando un ticket incluye descuentos de grupo, suplementos de terraza o propinas,
-                TicketShare los reparte en proporción al consumo real y muestra explícitamente si
-                hizo falta un ajuste de <span className="font-mono font-semibold">±0,01 €</span>{" "}
-                para cuadrar el total.
+                TicketShare los reparte de forma determinista y muestra explícitamente si hizo falta
+                un ajuste de <span className="font-mono font-semibold">±0,01 €</span> para cuadrar
+                el total.
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <Button asChild variant="outline" className="bg-card border-border-strong gap-2">
-                  <Link href="/rooms/cena-viernes/balance">
+                  <Link href="/dashboard">
                     <Scale className="size-4" aria-hidden="true" />
-                    <span>Ver ejemplo de balance</span>
+                    <span>Ir a tu mesa de control</span>
                   </Link>
                 </Button>
               </div>
@@ -394,7 +349,7 @@ export function LandingView() {
                     sublabel="Compartida al centro (15,80 € / ud)"
                   />
                   <ThermalLeader label="1× Tagliatelle Carbonara Tartufata" value="16,90 €" />
-                  <ThermalLeader label="2× Cerveza Alhambra Reserva 1925" value="7,60 €" />
+                  <ThermalLeader label="2× Cerveza Artesana" value="7,60 €" />
                 </div>
 
                 <TicketDivider />
@@ -424,10 +379,10 @@ export function LandingView() {
             <div className="space-y-1">
               <div className="text-primary flex items-center gap-2 font-mono text-xs font-semibold uppercase">
                 <Utensils className="size-3.5" aria-hidden="true" />
-                <span>Prototipo visual · Sesión interactiva</span>
+                <span>TicketShare · Cuenta clara</span>
               </div>
               <h2 className="font-display text-foreground text-2xl font-bold tracking-tight">
-                Prueba la mesa completa en el Dashboard o abre una sala nueva.
+                Accede a tu dashboard real o prepárate para abrir tu próxima mesa.
               </h2>
             </div>
 
@@ -453,15 +408,12 @@ export function LandingView() {
             <Link href="/dashboard" className="hover:text-foreground transition-colors">
               Dashboard
             </Link>
-            <Link href="/rooms/cena-viernes" className="hover:text-foreground transition-colors">
-              Sala demo
-            </Link>
-            <Link
-              href="/rooms/cena-viernes/balance"
-              className="hover:text-foreground transition-colors"
-            >
-              Balance demo
-            </Link>
+            <a href="#como-funciona" className="hover:text-foreground transition-colors">
+              Cómo funciona
+            </a>
+            <a href="#transparencia" className="hover:text-foreground transition-colors">
+              Transparencia
+            </a>
           </div>
         </div>
       </footer>

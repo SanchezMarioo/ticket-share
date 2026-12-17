@@ -620,6 +620,7 @@ export type Database = {
           others_total_cents: number;
           room_grand_total_cents: number;
           room_id: string;
+          snapshot_details: Json | null;
           snapshot_version: number;
           taxes_total_cents: number;
           tips_total_cents: number;
@@ -636,6 +637,7 @@ export type Database = {
           others_total_cents: number;
           room_grand_total_cents: number;
           room_id: string;
+          snapshot_details?: Json | null;
           snapshot_version?: number;
           taxes_total_cents: number;
           tips_total_cents: number;
@@ -651,6 +653,7 @@ export type Database = {
           others_total_cents?: number;
           room_grand_total_cents?: number;
           room_id?: string;
+          snapshot_details?: Json | null;
           snapshot_version?: number;
           taxes_total_cents?: number;
           tips_total_cents?: number;
@@ -852,6 +855,7 @@ export type Database = {
         Row: {
           avatar_url: string | null;
           color_token: Database["public"]["Enums"]["participant_color_token"];
+          confirmation_invalidated_at: string | null;
           confirmation_status: Database["public"]["Enums"]["confirmation_status"];
           confirmed_at: string | null;
           display_name: string;
@@ -873,6 +877,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null;
           color_token: Database["public"]["Enums"]["participant_color_token"];
+          confirmation_invalidated_at?: string | null;
           confirmation_status?: Database["public"]["Enums"]["confirmation_status"];
           confirmed_at?: string | null;
           display_name: string;
@@ -893,6 +898,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null;
           color_token?: Database["public"]["Enums"]["participant_color_token"];
+          confirmation_invalidated_at?: string | null;
           confirmation_status?: Database["public"]["Enums"]["confirmation_status"];
           confirmed_at?: string | null;
           display_name?: string;
@@ -1292,6 +1298,7 @@ export type Database = {
           photo_size_bytes: number | null;
           photo_storage_path: string | null;
           photo_uploaded_at: string | null;
+          prices_include_vat: boolean;
           room_id: string;
           status: Database["public"]["Enums"]["ticket_status"];
           ticket_date: string | null;
@@ -1313,6 +1320,7 @@ export type Database = {
           photo_size_bytes?: number | null;
           photo_storage_path?: string | null;
           photo_uploaded_at?: string | null;
+          prices_include_vat?: boolean;
           room_id: string;
           status?: Database["public"]["Enums"]["ticket_status"];
           ticket_date?: string | null;
@@ -1333,6 +1341,7 @@ export type Database = {
           photo_size_bytes?: number | null;
           photo_storage_path?: string | null;
           photo_uploaded_at?: string | null;
+          prices_include_vat?: boolean;
           room_id?: string;
           status?: Database["public"]["Enums"]["ticket_status"];
           ticket_date?: string | null;
@@ -1469,6 +1478,7 @@ export type Database = {
       };
       users: {
         Row: {
+          anonymized_at: string | null;
           avatar_url: string | null;
           clerk_user_id: string;
           created_at: string;
@@ -1482,6 +1492,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          anonymized_at?: string | null;
           avatar_url?: string | null;
           clerk_user_id: string;
           created_at?: string;
@@ -1494,6 +1505,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          anonymized_at?: string | null;
           avatar_url?: string | null;
           clerk_user_id?: string;
           created_at?: string;
@@ -1512,6 +1524,15 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      attach_ticket_photo: {
+        Args: {
+          p_mime_type: string;
+          p_size_bytes: number;
+          p_storage_path: string;
+          p_ticket_id: string;
+        };
+        Returns: undefined;
+      };
       attempt_join_room: {
         Args: {
           p_invitation_token?: string;
@@ -1538,7 +1559,64 @@ export type Database = {
         };
         Returns: string;
       };
+      create_ticket: {
+        Args: {
+          p_concepts?: Json;
+          p_declared_total_cents?: number;
+          p_items?: Json;
+          p_merchant_name?: string;
+          p_prices_include_vat?: boolean;
+          p_room_id: string;
+          p_status?: Database["public"]["Enums"]["ticket_status"];
+          p_title: string;
+        };
+        Returns: string;
+      };
+      delete_additional_concept: {
+        Args: { p_concept_id: string };
+        Returns: undefined;
+      };
+      delete_clerk_user_from_webhook: {
+        Args: {
+          p_clerk_user_id: string;
+          p_event_ts_ms: number;
+          p_svix_id: string;
+        };
+        Returns: Json;
+      };
+      delete_ticket_safely: {
+        Args: { p_confirm_with_consumptions?: boolean; p_ticket_id: string };
+        Returns: Json;
+      };
       finalize_room: { Args: { p_room_id: string }; Returns: string };
+      get_guest_room_additional_concepts: {
+        Args: { p_room_id: string; p_session_token_hash: string };
+        Returns: Json;
+      };
+      get_guest_room_balance_snapshot: {
+        Args: { p_room_id: string; p_session_token_hash: string };
+        Returns: Json;
+      };
+      get_guest_room_detail: {
+        Args: { p_room_id: string; p_session_token_hash: string };
+        Returns: Json;
+      };
+      get_guest_room_tickets: {
+        Args: { p_room_id: string; p_session_token_hash: string };
+        Returns: Json;
+      };
+      get_guest_session_context: {
+        Args: { p_session_token_hash: string };
+        Returns: Json;
+      };
+      guest_upsert_item_consumption: {
+        Args: {
+          p_quantity: number;
+          p_session_token_hash: string;
+          p_ticket_item_id: string;
+        };
+        Returns: string;
+      };
       join_room: {
         Args: {
           p_invitation_token?: string;
@@ -1548,7 +1626,49 @@ export type Database = {
         };
         Returns: string;
       };
+      join_room_as_guest: {
+        Args: {
+          p_avatar_color?: Database["public"]["Enums"]["participant_color_token"];
+          p_display_name?: string;
+          p_existing_session_token_hash?: string;
+          p_invitation_token?: string;
+          p_new_session_token_hash?: string;
+          p_pin_secret?: string;
+          p_room_code?: string;
+          p_session_expires_at?: string;
+          p_short_name?: string;
+          p_ticket_scope?: Database["public"]["Enums"]["ticket_participation_scope"];
+        };
+        Returns: Json;
+      };
+      leave_room_as_guest: {
+        Args: {
+          p_room_id: string;
+          p_session_token_hash: string;
+          p_strategy: Database["public"]["Enums"]["left_handling_strategy"];
+        };
+        Returns: undefined;
+      };
       lock_room: { Args: { p_room_id: string }; Returns: undefined };
+      record_ticket_ocr_extraction: {
+        Args: {
+          p_ai_model: string;
+          p_ai_structured_payload: Json;
+          p_concepts?: Json;
+          p_confidence_score: number;
+          p_error_message?: string;
+          p_extracted_declared_total_cents?: number;
+          p_extracted_merchant?: string;
+          p_extracted_prices_include_vat?: boolean;
+          p_items?: Json;
+          p_ocr_provider: string;
+          p_ocr_raw_payload: Json;
+          p_ocr_status: Database["public"]["Enums"]["ocr_status"];
+          p_replace_draft_items?: boolean;
+          p_ticket_id: string;
+        };
+        Returns: string;
+      };
       remove_or_leave_participant: {
         Args: {
           p_participant_id: string;
@@ -1566,6 +1686,66 @@ export type Database = {
         };
         Returns: undefined;
       };
+      resolve_room_entry: {
+        Args: { p_invitation_token?: string; p_room_code?: string };
+        Returns: Json;
+      };
+      resolve_room_entry_public: {
+        Args: { p_invitation_token?: string; p_room_code?: string };
+        Returns: Json;
+      };
+      revoke_guest_session: {
+        Args: { p_session_token_hash: string };
+        Returns: boolean;
+      };
+      save_ticket_review_and_items: {
+        Args: {
+          p_change_summary?: string;
+          p_concepts?: Json;
+          p_declared_total_cents?: number;
+          p_force_delete_consumptions?: boolean;
+          p_items?: Json;
+          p_merchant_name?: string;
+          p_prices_include_vat?: boolean;
+          p_publish?: boolean;
+          p_ticket_id: string;
+          p_title: string;
+        };
+        Returns: Json;
+      };
+      set_ticket_ocr_processing: {
+        Args: { p_ticket_id: string };
+        Returns: undefined;
+      };
+      set_ticket_status: {
+        Args: {
+          p_target_status: Database["public"]["Enums"]["ticket_status"];
+          p_ticket_id: string;
+        };
+        Returns: undefined;
+      };
+      sync_clerk_user_from_webhook: {
+        Args: {
+          p_avatar_url?: string;
+          p_clerk_user_id: string;
+          p_display_name: string;
+          p_email: string;
+          p_event_ts_ms: number;
+          p_event_type: string;
+          p_short_name: string;
+          p_svix_id: string;
+        };
+        Returns: Json;
+      };
+      sync_current_user: {
+        Args: {
+          p_avatar_url?: string;
+          p_display_name: string;
+          p_email: string;
+          p_short_name: string;
+        };
+        Returns: string;
+      };
       transfer_room_host: {
         Args: { p_room_id: string; p_target_participant_id: string };
         Returns: undefined;
@@ -1577,6 +1757,29 @@ export type Database = {
         };
         Returns: undefined;
       };
+      update_guest_own_confirmation: {
+        Args: {
+          p_confirmation_status: Database["public"]["Enums"]["confirmation_status"];
+          p_room_id: string;
+          p_session_token_hash: string;
+        };
+        Returns: boolean;
+      };
+      update_managed_participant_confirmation: {
+        Args: {
+          p_confirmation_status: Database["public"]["Enums"]["confirmation_status"];
+          p_participant_id: string;
+          p_room_id: string;
+        };
+        Returns: boolean;
+      };
+      update_own_confirmation: {
+        Args: {
+          p_confirmation_status: Database["public"]["Enums"]["confirmation_status"];
+          p_room_id: string;
+        };
+        Returns: boolean;
+      };
       update_ticket_item_quantity: {
         Args: {
           p_new_quantity: number;
@@ -1584,6 +1787,21 @@ export type Database = {
           p_ticket_item_id: string;
         };
         Returns: undefined;
+      };
+      upsert_additional_concept: {
+        Args: {
+          p_amount_cents?: number;
+          p_concept_id?: string;
+          p_concept_type?: Database["public"]["Enums"]["concept_type"];
+          p_distribution_method?: Database["public"]["Enums"]["concept_distribution_method"];
+          p_input_mode?: Database["public"]["Enums"]["concept_input_mode"];
+          p_label?: string;
+          p_manual_allocations?: Json;
+          p_percentage_value?: number;
+          p_room_id: string;
+          p_ticket_id?: string;
+        };
+        Returns: string;
       };
       upsert_item_consumption: {
         Args: {
